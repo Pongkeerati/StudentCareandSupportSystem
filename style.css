@@ -1,0 +1,17 @@
+body { 
+    font-family: "Playpen Sans Thai", "Sarabun", "Noto Sans Thai", sans-serif; 
+}
+
+.school-logo {
+    vertical-align: middle;   
+    width: 70px;
+    height: 70px;
+    clip-path: circle();
+}
+
+@media (max-width: 600px) {
+  .school-logo {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}

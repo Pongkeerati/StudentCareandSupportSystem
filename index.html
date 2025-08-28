@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบดูแลช่วยเหลือนักเรียน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b-4 border-blue-500">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-gray-500 p-3 rounded-full">
+                        <div class="school-logo">
+                        <img src="บ้านนา.png"> 
+                        </div>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">ระบบดูแลช่วยเหลือนักเรียน โรงเรียนวัดบ้านนา</h1>
+                        <p class="text-sm text-gray-600">Watbanna School: Student Care & Support System</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-gray-600">สถานะการเชื่อมต่อ:</p>
+                    <span id="connectionStatus" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                        🔄 กำลังเชื่อมต่อ...
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="flex border-b">
+                <button onclick="showTab('dashboard')" id="dashboardTab" class="px-6 py-4 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50">
+                    📊 แดชบอร์ด
+                </button>
+                <button onclick="showTab('students')" id="studentsTab" class="px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700">
+                    👥 จัดการนักเรียน
+                </button>
+                <button onclick="showTab('cases')" id="casesTab" class="px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700">
+                    📋 จัดการเคส
+                </button>
+                <button onclick="showTab('reports')" id="reportsTab" class="px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700">
+                    📈 รายงาน
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboardContent" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                <span class="text-blue-600 font-bold">👥</span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">นักเรียนทั้งหมด</p>
+                            <p id="totalStudents" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <span class="text-yellow-600 font-bold">⏳</span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">เคสที่รอดำเนินการ</p>
+                            <p id="pendingCases" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                <span class="text-green-600 font-bold">✅</span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">เคสที่เสร็จสิ้น</p>
+                            <p id="completedCases" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                <span class="text-red-600 font-bold">🚨</span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">เคสเร่งด่วน</p>
+                            <p id="urgentCases" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Cases -->
+            <div class="bg-white rounded-lg shadow-md">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800">เคสล่าสุด</h3>
+                </div>
+                <div class="p-6">
+                    <div id="recentCasesList" class="space-y-4">
+                        <div class="text-center text-gray-500 py-8">
+                            <p>ยังไม่มีข้อมูลเคส</p>
+                            <p class="text-sm">เริ่มต้นโดยการเพิ่มนักเรียนและสร้างเคสใหม่</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students Tab -->
+        <div id="studentsContent" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800">จัดการข้อมูลนักเรียน</h3>
+                    <button onclick="showAddStudentForm()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        ➕ เพิ่มนักเรียน
+                    </button>
+                </div>
+                
+                <!-- Add Student Form -->
+                <div id="addStudentForm" class="hidden p-6 border-b border-gray-200 bg-gray-50">
+                    <h4 class="text-md font-semibold text-gray-800 mb-4">เพิ่มนักเรียนใหม่</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">รหัสนักเรียน</label>
+                            <input type="text" id="studentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="เช่น 65001">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อ-นามสกุล</label>
+                            <input type="text" id="studentName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="เช่น นายสมชาย ใจดี">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชั้นเรียน</label>
+                            <select id="studentGrade" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">เลือกชั้นเรียน</option>
+                                <option value="ป.1">ป.1</option>
+                                <option value="ป.2">ป.2</option>
+                                <option value="ป.3">ป.3</option>
+                                <option value="ป.4">ป.4</option>
+                                <option value="ป.5">ป.5</option>
+                                <option value="ป.6">ป.6</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">เบอร์โทรศัพท์</label>
+                            <input type="tel" id="studentPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="เช่น 081-234-5678">
+                        </div>
+                    </div>
+                    <div class="mt-4 flex space-x-3">
+                        <button onclick="addStudent()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            ✅ บันทึก
+                        </button>
+                        <button onclick="hideAddStudentForm()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            ❌ ยกเลิก
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Students List -->
+                <div class="p-6">
+                    <div id="studentsList" class="space-y-4">
+                        <div class="text-center text-gray-500 py-8">
+                            <p>ยังไม่มีข้อมูลนักเรียน</p>
+                            <p class="text-sm">คลิกปุ่ม "เพิ่มนักเรียน" เพื่อเริ่มต้น</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cases Tab -->
+        <div id="casesContent" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800">จัดการเคสช่วยเหลือ</h3>
+                    <button onclick="showAddCaseForm()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        ➕ สร้างเคสใหม่
+                    </button>
+                </div>
+
+                <!-- Add Case Form -->
+                <div id="addCaseForm" class="hidden p-6 border-b border-gray-200 bg-gray-50">
+                    <h4 class="text-md font-semibold text-gray-800 mb-4">สร้างเคสช่วยเหลือใหม่</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">เลือกนักเรียน</label>
+                            <select id="caseStudentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">เลือกนักเรียน</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ประเภทปัญหา</label>
+                            <select id="caseType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">เลือกประเภทปัญหา</option>
+                                <option value="การเรียน">ปัญหาการเรียน</option>
+                                <option value="พฤติกรรม">ปัญหาพฤติกรรม</option>
+                                <option value="ครอบครัว">ปัญหาครอบครัว</option>
+                                <option value="สุขภาพจิต">ปัญหาสุขภาพจิต</option>
+                                <option value="การเงิน">ปัญหาการเงิน</option>
+                                <option value="อื่นๆ">อื่นๆ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ระดับความเร่งด่วน</label>
+                            <select id="casePriority" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="ปกติ">ปกติ</option>
+                                <option value="เร่งด่วน">เร่งด่วน</option>
+                                <option value="ฉุกเฉิน">ฉุกเฉิน</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ผู้รับผิดชอบ</label>
+                            <input type="text" id="caseAssignee" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="เช่น อาจารย์สมหญิง">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">รายละเอียดปัญหา</label>
+                        <textarea id="caseDescription" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="อธิบายรายละเอียดปัญหาและสิ่งที่ต้องการความช่วยเหลือ"></textarea>
+                    </div>
+                    <div class="mt-4 flex space-x-3">
+                        <button onclick="addCase()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            ✅ สร้างเคส
+                        </button>
+                        <button onclick="hideAddCaseForm()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            ❌ ยกเลิก
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cases List -->
+                <div class="p-6">
+                    <div id="casesList" class="space-y-4">
+                        <div class="text-center text-gray-500 py-8">
+                            <p>ยังไม่มีเคสช่วยเหลือ</p>
+                            <p class="text-sm">คลิกปุ่ม "สร้างเคสใหม่" เพื่อเริ่มต้น</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reportsContent" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">สถิติตามประเภทปัญหา</h3>
+                    <div id="problemTypeStats" class="space-y-3">
+                        <div class="text-center text-gray-500 py-8">
+                            <p>ยังไม่มีข้อมูลสถิติ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">สถิติตามระดับชั้น</h3>
+                    <div id="gradeStats" class="space-y-3">
+                        <div class="text-center text-gray-500 py-8">
+                            <p>ยังไม่มีข้อมูลสถิติ</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script src="script.js" defer></script>    
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9760a017e34b7335',t:'MTc1NjM1MDcyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
